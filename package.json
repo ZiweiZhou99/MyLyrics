@@ -1,0 +1,24 @@
+{
+  "name": "ncm-lyrics",
+  "version": "1.0.0",
+  "description": "网易云音乐实时歌词桌面工具",
+  "main": "dist/electron/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "npm run build && electron .",
+    "dev": "tsc --watch & electron .",
+    "shortcut": "bash scripts/install-shortcut.sh"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/chokidar": "^1.7.5",
+    "@types/node": "^22.10.0",
+    "electron": "^33.2.0",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "bplist-parser": "^0.3.2",
+    "chokidar": "^4.0.1"
+  }
+}
