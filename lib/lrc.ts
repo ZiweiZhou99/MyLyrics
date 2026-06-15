@@ -26,6 +26,7 @@ export interface LyricState {
   isPlaying: boolean;
   hasTranslation: boolean;
   lyricsLoaded: boolean;
+  syncSource?: 'ui' | 'media-remote' | 'estimated';
 }
 
 const LRC_TIME = /\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]/;

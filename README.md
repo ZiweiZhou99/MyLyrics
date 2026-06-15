@@ -66,9 +66,11 @@ npm start
 
 ## 歌词同步精度
 
-默认通过「切歌时间 + 本地计时」估算播放进度，大多数场景下足够流畅。
+默认通过网易云界面进度条读取播放位置（支持拖动进度条同步）。若读取失败，则回退到切歌时间估算。
 
-若已安装 [media-control](https://github.com/ungive/media-control)（`brew install media-control`），工具会优先读取系统「正在播放」的精确进度，同步更准确（含暂停/继续）。
+**首次使用进度同步**，请在「系统设置 → 隐私与安全性 → 辅助功能」中允许 **Electron**（或 **NCM Lyrics**）访问，并保持网易云**主窗口打开**（可最小化，不要点关闭）。
+
+若已安装 [media-control](https://github.com/ungive/media-control)（`brew install media-control`），会在 UI 读取失败时作为备选方案。
 
 ## 技术原理
 

@@ -320,7 +320,12 @@ html, body {
 }
 
 /* ── Stealth ── */
-.app.mode-stealth {
+html.mode-stealth-root,
+html.mode-stealth-root body {
+  background: transparent !important;
+}
+
+html.mode-stealth-root .app.mode-stealth {
   background: transparent;
   border: none;
   box-shadow: none;
@@ -329,7 +334,7 @@ html, body {
   transition: background 0.25s;
 }
 
-.app.mode-stealth:hover {
+html.mode-stealth-root .app.mode-stealth:hover {
   background: rgba(18, 18, 22, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: var(--radius);
@@ -350,45 +355,106 @@ html, body {
   display: none;
 }
 
+.app.mode-stealth .lyrics-scroll {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.app.mode-stealth .stealth-lyric {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  text-align: center;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.stealth-buffer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.stealth-buffer[hidden] {
+  display: none !important;
+}
+
+.app.mode-stealth .stealth-lyric[hidden] {
+  display: none !important;
+}
+
+.stealth-line-text {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  text-shadow: none;
+  max-width: 100%;
+  word-break: break-word;
+  -webkit-font-smoothing: antialiased;
+  transform: translateZ(0);
+}
+
+.stealth-line-text.stealth-line-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(0, 0, 0, 0.68);
+}
+
+.stealth-line-text[hidden] {
+  display: none !important;
+}
+
+.app.mode-stealth .stealth-original {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .app.mode-stealth .lyrics-panel {
   flex: 1;
   mask-image: none;
   -webkit-mask-image: none;
-  padding: 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .app.mode-stealth .lyrics-list {
   padding: 8px 0;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app.mode-stealth .lyric-line {
   display: none;
   padding: 0;
+  transition: none;
+  opacity: 0;
+  visibility: hidden;
 }
 
 .app.mode-stealth .lyric-line.active {
-  display: block;
-  opacity: 1;
-  transform: none;
+  display: none;
 }
 
-.app.mode-stealth .lyric-line.active .original {
-  font-size: 16px;
-  font-weight: 600;
-  text-shadow:
-    0 0 12px rgba(0, 0, 0, 0.9),
-    0 1px 3px rgba(0, 0, 0, 0.8),
-    0 0 2px rgba(0, 0, 0, 1);
-}
-
+.app.mode-stealth .lyric-line.active .original,
 .app.mode-stealth .lyric-line.active .translation {
-  font-size: 13px;
-  margin-top: 4px;
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow:
-    0 0 10px rgba(0, 0, 0, 0.9),
-    0 1px 2px rgba(0, 0, 0, 0.8);
+  text-shadow: none;
 }
 
 .app.mode-stealth .placeholder {
