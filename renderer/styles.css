@@ -159,6 +159,13 @@ html, body {
   flex: 1;
   min-height: 0;
   padding: 0 8px;
+  position: relative;
+}
+
+.lyrics-scroll {
+  height: 100%;
+  overflow: hidden;
+  position: relative;
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
@@ -175,12 +182,6 @@ html, body {
   );
 }
 
-.lyrics-scroll {
-  height: 100%;
-  overflow: hidden;
-  position: relative;
-}
-
 .lyrics-list {
   padding: 120px 18px;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -190,9 +191,19 @@ html, body {
 .lyric-line {
   text-align: center;
   padding: 10px 0;
-  transition: color 0.3s, transform 0.3s, opacity 0.3s;
+  transition: color 0.3s, transform 0.3s, opacity 0.3s, background 0.2s;
   opacity: 0.32;
   transform: scale(0.96);
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.lyric-line:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.lyric-line.sync-flash {
+  background: rgba(236, 65, 65, 0.22);
 }
 
 .lyric-line.near {
@@ -277,6 +288,77 @@ html, body {
 .mode-btn.active-mode {
   color: var(--accent);
   background: var(--accent-soft);
+}
+
+.danmaku-btn.active-danmaku {
+  color: #ffb347;
+  background: rgba(255, 179, 71, 0.18);
+}
+
+.danmaku-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.danmaku-item {
+  position: absolute;
+  left: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 78%;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.danmaku-item.hot {
+  background: rgba(236, 65, 65, 0.38);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.danmaku-nick {
+  color: rgba(255, 200, 120, 0.75);
+  font-weight: 500;
+  flex-shrink: 0;
+  font-size: 10px;
+}
+
+.danmaku-nick::after {
+  content: ':';
+  margin-left: 1px;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.danmaku-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app.mode-stealth .danmaku-item {
+  font-size: 10px;
+  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.58);
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 72%;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.app.mode-stealth .danmaku-layer {
+  z-index: 9;
+}
+
+.app.mode-compact .danmaku-item {
+  font-size: 10px;
+  max-width: 74%;
 }
 
 /* ── Compact ── */
@@ -366,18 +448,21 @@ html.mode-stealth-root .app.mode-stealth:hover {
 }
 
 .app.mode-stealth .stealth-lyric {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
+  width: max-content;
+  max-width: 88%;
+  padding: 0 12px;
   text-align: center;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-  transform: translateZ(0);
-  backface-visibility: hidden;
+  z-index: 12;
+  overflow: visible;
+  pointer-events: none;
 }
 
 .stealth-buffer {
@@ -421,19 +506,33 @@ html.mode-stealth-root .app.mode-stealth:hover {
   display: none !important;
 }
 
+.app.mode-stealth .stealth-buffer {
+  width: auto;
+  max-width: 100%;
+}
+
+.app.mode-stealth .stealth-line-text {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
 .app.mode-stealth .stealth-original {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.45;
 }
 
 .app.mode-stealth .lyrics-panel {
-  flex: 1;
+  position: relative;
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  min-height: 88px;
+  overflow: hidden;
   mask-image: none;
   -webkit-mask-image: none;
   padding: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 .app.mode-stealth .lyrics-list {

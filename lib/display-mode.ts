@@ -14,5 +14,5 @@ export const DISPLAY_MODE_BOUNDS: Record<
 > = {
   standard: { width: 480, height: 560, minWidth: 360, minHeight: 400 },
   compact: { width: 400, height: 360, minWidth: 320, minHeight: 280 },
-  stealth: { width: 520, height: 96, minWidth: 240, minHeight: 72 },
+  stealth: { width: 680, height: 148, minWidth: 320, minHeight: 112 },
 };

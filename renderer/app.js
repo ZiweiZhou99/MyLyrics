@@ -17,6 +17,9 @@ let lastStealthKey = '';
 const statusTextEl = document.getElementById('status-text');
 const appEl = document.querySelector('.app');
 const btnMode = document.getElementById('btn-mode');
+const btnDanmaku = document.getElementById('btn-danmaku');
+const danmakuLayerEl = document.getElementById('danmaku-layer');
+const danmaku = new window.DanmakuPlayer(danmakuLayerEl);
 
 const MODES = ['standard', 'compact', 'stealth'];
 const MODE_LABELS = { standard: '标准', compact: '紧凑', stealth: '隐蔽' };
@@ -30,6 +33,31 @@ let offsetSeconds = 0;
 let renderedTrackId = null;
 let lastLyricsLoaded = false;
 let hasTranslationFlag = false;
+let commentsAppliedForTrack = null;
+
+function formatOffset(seconds) {
+  const sign = seconds >= 0 ? '+' : '';
+  return `${sign}${seconds.toFixed(1)}s`;
+}
+
+function syncToLine(index) {
+  const line = currentLines[index];
+  if (!line) return;
+
+  window.lyricsAPI.syncToLine(line.time).then((newOffset) => {
+    offsetSeconds = newOffset;
+    currentIndex = index;
+    updateHighlight(index, hasTranslationFlag);
+
+    const lineEl = lyricsListEl.querySelector(`.lyric-line[data-index="${index}"]`);
+    if (lineEl) {
+      lineEl.classList.add('sync-flash');
+      setTimeout(() => lineEl.classList.remove('sync-flash'), 700);
+    }
+
+    statusTextEl.textContent = `已校准到第 ${index + 1} 句 · 偏移 ${formatOffset(offsetSeconds)}`;
+  });
+}
 
 function getCurrentIndex(lines, position) {
   if (!lines.length) return -1;
@@ -60,7 +88,7 @@ function renderLines(lines, hasTranslation, lyricsLoaded) {
         hasTranslation && line.translation
           ? `<div class="translation">${escapeHtml(line.translation)}</div>`
           : '';
-      return `<div class="lyric-line" data-index="${index}">
+      return `<div class="lyric-line" data-index="${index}" title="点击校准到此句">
         <div class="original">${escapeHtml(line.text)}</div>
         ${translation}
       </div>`;
@@ -92,6 +120,7 @@ function applyDisplayMode(mode) {
   localStorage.setItem('ncm-lyrics-display-mode', mode);
   window.lyricsAPI.setDisplayMode(mode);
   document.documentElement.classList.toggle('mode-stealth-root', mode === 'stealth');
+  danmaku.setMode(mode);
   if (mode === 'stealth') {
     lyricsListEl.innerHTML = '';
   } else {
@@ -221,7 +250,20 @@ function handleStateUpdate(state) {
     offsetSeconds = 0;
     renderLines(state.lines, state.hasTranslation, state.lyricsLoaded);
     currentIndex = -1;
+    commentsAppliedForTrack = null;
   }
+
+  if (state.commentsLoaded && trackId && commentsAppliedForTrack !== trackId) {
+    commentsAppliedForTrack = trackId;
+    danmaku.setComments(trackId, state.comments ?? []);
+  }
+
+  if (!trackId) {
+    commentsAppliedForTrack = null;
+    danmaku.setComments(null, []);
+  }
+
+  danmaku.setPlaying(state.isPlaying);
 
   const position = state.position;
   const index = getCurrentIndex(currentLines, position);
@@ -237,9 +279,10 @@ function handleStateUpdate(state) {
         ? '系统'
         : '估算';
   const playLabel = state.isPlaying ? '' : ' · 已暂停';
+  const danmakuLabel = danmaku.isEnabled() ? ' · 弹幕' : '';
   const mode = state.hasTranslation ? '中英对照' : '原文';
   statusTextEl.textContent = state.track
-    ? `${mode} · ${syncLabel} · ${formatTime(position)}${playLabel}`
+    ? `${mode} · ${syncLabel} · ${formatTime(position)}${playLabel}${danmakuLabel}`
     : '等待网易云音乐播放';
 }
 
@@ -266,18 +309,42 @@ btnMode.addEventListener('click', () => {
   applyDisplayMode(next);
 });
 
+btnDanmaku.addEventListener('click', () => {
+  const next = !danmaku.isEnabled();
+  danmaku.setEnabled(next);
+  btnDanmaku.classList.toggle('active-danmaku', next);
+  btnDanmaku.title = next ? '评论弹幕：开（点击关闭）' : '评论弹幕：关（点击开启）';
+});
+
+btnDanmaku.classList.toggle('active-danmaku', danmaku.isEnabled());
+btnDanmaku.title = danmaku.isEnabled() ? '评论弹幕：开（点击关闭）' : '评论弹幕：关（点击开启）';
+
 applyDisplayMode(MODES.includes(displayMode) ? displayMode : 'standard');
+
+lyricsListEl.addEventListener('click', (event) => {
+  const lineEl = event.target.closest('.lyric-line');
+  if (!lineEl || displayMode === 'stealth') return;
+  const index = Number(lineEl.dataset.index);
+  if (!Number.isFinite(index)) return;
+  syncToLine(index);
+});
 
 document.getElementById('offset-minus').addEventListener('click', () => {
   offsetSeconds -= 0.5;
   window.lyricsAPI.setOffset(offsetSeconds);
-  statusTextEl.textContent = `偏移 ${offsetSeconds >= 0 ? '+' : ''}${offsetSeconds.toFixed(1)}s`;
+  statusTextEl.textContent = `偏移 ${formatOffset(offsetSeconds)}`;
 });
 
 document.getElementById('offset-plus').addEventListener('click', () => {
   offsetSeconds += 0.5;
   window.lyricsAPI.setOffset(offsetSeconds);
-  statusTextEl.textContent = `偏移 ${offsetSeconds >= 0 ? '+' : ''}${offsetSeconds.toFixed(1)}s`;
+  statusTextEl.textContent = `偏移 ${formatOffset(offsetSeconds)}`;
+});
+
+document.getElementById('offset-reset').addEventListener('click', () => {
+  offsetSeconds = 0;
+  window.lyricsAPI.setOffset(0);
+  statusTextEl.textContent = '偏移已重置';
 });
 
 window.lyricsAPI.onUpdate(handleStateUpdate);

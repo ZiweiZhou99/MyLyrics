@@ -19,6 +19,13 @@ export interface PlaybackState {
   isPlaying: boolean;
 }
 
+export interface SongComment {
+  id: string;
+  content: string;
+  nickname: string;
+  likedCount: number;
+}
+
 export interface LyricState {
   track: TrackInfo | null;
   lines: LyricLine[];
@@ -26,6 +33,8 @@ export interface LyricState {
   isPlaying: boolean;
   hasTranslation: boolean;
   lyricsLoaded: boolean;
+  comments: SongComment[];
+  commentsLoaded: boolean;
   syncSource?: 'ui' | 'media-remote' | 'estimated';
 }
 

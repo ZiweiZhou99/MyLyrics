@@ -23,6 +23,8 @@ export class PositionTracker {
   private offsetSeconds = 0;
   private useMediaRemote = false;
   private lastUiPosition = -1;
+  private lastRawPosition = 0;
+  private lastSource: PositionUpdate['source'] = 'estimated';
   private tickInFlight = false;
   private timer: NodeJS.Timeout | null = null;
   private onUpdate: (update: PositionUpdate) => void;
@@ -47,9 +49,17 @@ export class PositionTracker {
 
   setOffset(seconds: number): void {
     this.offsetSeconds = seconds;
-    const base = this.isPlaying ? this.getEstimatedPosition() : this.frozenPosition;
-    this.songStartAt = Date.now() - (base - this.offsetSeconds) * 1000;
-    this.frozenPosition = base;
+    this.emitPosition(this.lastRawPosition, this.lastSource);
+  }
+
+  syncToLineTime(lineTime: number): number {
+    this.offsetSeconds = lineTime - this.lastRawPosition;
+    this.emitPosition(this.lastRawPosition, this.lastSource);
+    return this.offsetSeconds;
+  }
+
+  getOffset(): number {
+    return this.offsetSeconds;
   }
 
   onTrackChange(snapshot: NowPlayingSnapshot): void {
@@ -59,6 +69,8 @@ export class PositionTracker {
     this.isPlaying = true;
     this.offsetSeconds = 0;
     this.lastUiPosition = -1;
+    this.lastRawPosition = 0;
+    this.lastSource = 'estimated';
   }
 
   private getEstimatedPosition(): number {
@@ -67,6 +79,7 @@ export class PositionTracker {
   }
 
   private async detectMediaRemote(): Promise<boolean> {
+    if (process.platform !== 'darwin') return false;
     try {
       await execFileAsync('which', ['media-control']);
       return true;
@@ -76,6 +89,8 @@ export class PositionTracker {
   }
 
   private emitPosition(position: number, source: PositionUpdate['source']): void {
+    this.lastRawPosition = position;
+    this.lastSource = source;
     this.onUpdate({
       position: Math.max(0, position + this.offsetSeconds),
       isPlaying: this.isPlaying,

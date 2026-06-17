@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('lyricsAPI', {
   },
   getState: (): Promise<LyricState> => ipcRenderer.invoke('lyrics:get-state'),
   setOffset: (seconds: number) => ipcRenderer.send('lyrics:set-offset', seconds),
+  syncToLine: (lineTime: number): Promise<number> => ipcRenderer.invoke('lyrics:sync-to-line', lineTime),
   refresh: () => ipcRenderer.send('lyrics:refresh'),
   closeWindow: () => ipcRenderer.send('window:close'),
   minimizeWindow: () => ipcRenderer.send('window:minimize'),
