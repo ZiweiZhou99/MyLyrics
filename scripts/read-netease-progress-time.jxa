@@ -1,0 +1,80 @@
+function formatTime(seconds) {
+  var m = Math.floor(seconds / 60);
+  var s = seconds % 60;
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function readCombinedFromRoot(root, depthLimit) {
+  var combinedRe = /^\d{1,2}:\d{2}\s*\/\s*\d{1,2}:\d{2}$/;
+  var found = '';
+  var nodes = 0;
+  var maxNodes = 120;
+
+  function walk(el, depth) {
+    if (found || depth > depthLimit || nodes > maxNodes) return;
+    nodes++;
+    try {
+      var role = el.role();
+      if (role === 'AXStaticText') {
+        var v = String(el.value() || '').trim();
+        if (combinedRe.test(v)) {
+          found = v;
+          return;
+        }
+      }
+      if (role === 'AXSlider') {
+        try {
+          var val = Number(el.value());
+          var maxVal = el.maxValue ? Number(el.maxValue()) : 0;
+          if (maxVal > 30 && val >= 0 && val <= maxVal) {
+            found = formatTime(Math.round(val)) + ' / ' + formatTime(Math.round(maxVal));
+            return;
+          }
+        } catch (e) {}
+      }
+      var children = el.uiElements();
+      for (var i = 0; i < children.length; i++) {
+        walk(children[i], depth + 1);
+        if (found) return;
+      }
+    } catch (e) {}
+  }
+
+  walk(root, 0);
+  return found;
+}
+
+function collectBarGroups(root, depth, out, limit) {
+  if (depth > 5 || out.length >= limit) return;
+  try {
+    if (root.role() === 'AXGroup') {
+      var sz = root.size();
+      if (sz && sz[1] >= 48 && sz[1] <= 88 && sz[0] >= 480) {
+        out.push(root);
+      }
+    }
+    var children = root.uiElements();
+    for (var i = 0; i < children.length; i++) {
+      collectBarGroups(children[i], depth + 1, out, limit);
+    }
+  } catch (e) {}
+}
+
+function run() {
+  var se = Application('System Events');
+  var proc = se.processes.byName('NeteaseMusic');
+  if (!proc.exists()) return '';
+
+  var timeText = '';
+  var wins = proc.windows();
+
+  for (var w = 0; w < wins.length && !timeText; w++) {
+    var bars = [];
+    collectBarGroups(wins[w], 0, bars, 6);
+    for (var b = 0; b < bars.length && !timeText; b++) {
+      timeText = readCombinedFromRoot(bars[b], 5);
+    }
+  }
+
+  return timeText;
+}

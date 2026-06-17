@@ -7,9 +7,19 @@ const songNameEl = document.getElementById('song-name');
 const artistNameEl = document.getElementById('artist-name');
 const coverEl = document.getElementById('cover');
 const lyricsListEl = document.getElementById('lyrics-list');
+const lyricsScrollEl = document.getElementById('lyrics-scroll');
+const stealthLyricEl = document.getElementById('stealth-lyric');
+const stealthBufferA = document.getElementById('stealth-buffer-a');
+const stealthBufferB = document.getElementById('stealth-buffer-b');
+let activeStealthBuffer = stealthBufferA;
+let idleStealthBuffer = stealthBufferB;
+let lastStealthKey = '';
 const statusTextEl = document.getElementById('status-text');
 const appEl = document.querySelector('.app');
 const btnMode = document.getElementById('btn-mode');
+const btnDanmaku = document.getElementById('btn-danmaku');
+const danmakuLayerEl = document.getElementById('danmaku-layer');
+const danmaku = new window.DanmakuPlayer(danmakuLayerEl);
 
 const MODES = ['standard', 'compact', 'stealth'];
 const MODE_LABELS = { standard: '标准', compact: '紧凑', stealth: '隐蔽' };
@@ -22,6 +32,32 @@ let currentIndex = -1;
 let offsetSeconds = 0;
 let renderedTrackId = null;
 let lastLyricsLoaded = false;
+let hasTranslationFlag = false;
+let commentsAppliedForTrack = null;
+
+function formatOffset(seconds) {
+  const sign = seconds >= 0 ? '+' : '';
+  return `${sign}${seconds.toFixed(1)}s`;
+}
+
+function syncToLine(index) {
+  const line = currentLines[index];
+  if (!line) return;
+
+  window.lyricsAPI.syncToLine(line.time).then((newOffset) => {
+    offsetSeconds = newOffset;
+    currentIndex = index;
+    updateHighlight(index, hasTranslationFlag);
+
+    const lineEl = lyricsListEl.querySelector(`.lyric-line[data-index="${index}"]`);
+    if (lineEl) {
+      lineEl.classList.add('sync-flash');
+      setTimeout(() => lineEl.classList.remove('sync-flash'), 700);
+    }
+
+    statusTextEl.textContent = `已校准到第 ${index + 1} 句 · 偏移 ${formatOffset(offsetSeconds)}`;
+  });
+}
 
 function getCurrentIndex(lines, position) {
   if (!lines.length) return -1;
@@ -34,6 +70,11 @@ function getCurrentIndex(lines, position) {
 }
 
 function renderLines(lines, hasTranslation, lyricsLoaded) {
+  if (displayMode === 'stealth') {
+    lyricsListEl.innerHTML = '';
+    return;
+  }
+
   if (!lines.length) {
     lyricsListEl.innerHTML = lyricsLoaded
       ? '<p class="placeholder">暂无歌词</p>'
@@ -47,7 +88,7 @@ function renderLines(lines, hasTranslation, lyricsLoaded) {
         hasTranslation && line.translation
           ? `<div class="translation">${escapeHtml(line.translation)}</div>`
           : '';
-      return `<div class="lyric-line" data-index="${index}">
+      return `<div class="lyric-line" data-index="${index}" title="点击校准到此句">
         <div class="original">${escapeHtml(line.text)}</div>
         ${translation}
       </div>`;
@@ -78,23 +119,98 @@ function applyDisplayMode(mode) {
   btnMode.classList.toggle('active-mode', mode === 'stealth');
   localStorage.setItem('ncm-lyrics-display-mode', mode);
   window.lyricsAPI.setDisplayMode(mode);
-  if (currentIndex >= 0) updateHighlight(currentIndex);
+  document.documentElement.classList.toggle('mode-stealth-root', mode === 'stealth');
+  danmaku.setMode(mode);
+  if (mode === 'stealth') {
+    lyricsListEl.innerHTML = '';
+  } else {
+    renderLines(currentLines, hasTranslationFlag, lastLyricsLoaded);
+  }
+  if (currentIndex >= 0) updateHighlight(currentIndex, hasTranslationFlag);
 }
 
-function updateHighlight(index) {
+function clearStealthBuffers() {
+  [stealthBufferA, stealthBufferB].forEach((buf) => {
+    buf.querySelector('.stealth-original').textContent = '';
+    const sub = buf.querySelector('.stealth-translation');
+    sub.textContent = '';
+    sub.hidden = true;
+    buf.hidden = true;
+  });
+  lastStealthKey = '';
+}
+
+function updateStealthLine(lines, index, hasTranslation) {
+  if (displayMode !== 'stealth') {
+    stealthLyricEl.hidden = true;
+    clearStealthBuffers();
+    lyricsScrollEl.hidden = false;
+    return;
+  }
+
+  lyricsScrollEl.hidden = true;
+  lyricsListEl.innerHTML = '';
+
+  if (index < 0 || !lines[index]) {
+    stealthLyricEl.hidden = true;
+    clearStealthBuffers();
+    return;
+  }
+
+  const line = lines[index];
+  const key = `${index}:${line.text}:${hasTranslation ? line.translation || '' : ''}`;
+  if (key === lastStealthKey) {
+    stealthLyricEl.hidden = false;
+    activeStealthBuffer.hidden = false;
+    return;
+  }
+
+  const target = idleStealthBuffer;
+  const originalEl = target.querySelector('.stealth-original');
+  const translationEl = target.querySelector('.stealth-translation');
+
+  originalEl.textContent = line.text;
+  if (hasTranslation && line.translation) {
+    translationEl.textContent = line.translation;
+    translationEl.hidden = false;
+  } else {
+    translationEl.textContent = '';
+    translationEl.hidden = true;
+  }
+
+  activeStealthBuffer.hidden = true;
+  target.hidden = false;
+  stealthLyricEl.hidden = false;
+
+  const prevActive = activeStealthBuffer;
+  activeStealthBuffer = target;
+  idleStealthBuffer = prevActive;
+  lastStealthKey = key;
+
+  prevActive.querySelector('.stealth-original').textContent = '';
+  const prevSub = prevActive.querySelector('.stealth-translation');
+  prevSub.textContent = '';
+  prevSub.hidden = true;
+
+  window.lyricsAPI.invalidate();
+}
+
+function updateHighlight(index, hasTranslation = false) {
+  updateStealthLine(currentLines, index, hasTranslation);
+
+  if (displayMode === 'stealth') return;
+
   const lineEls = lyricsListEl.querySelectorAll('.lyric-line');
   lineEls.forEach((el, i) => {
     el.classList.remove('active', 'near');
     if (i === index) el.classList.add('active');
-    else if (displayMode !== 'stealth' && Math.abs(i - index) === 1) el.classList.add('near');
+    else if (Math.abs(i - index) === 1) el.classList.add('near');
   });
 
   const activeEl = lineEls[index];
-  if (activeEl && displayMode !== 'stealth') {
+  if (activeEl) {
     const offset = activeEl.offsetTop - getScrollPadding();
     lyricsListEl.style.transform = `translateY(${-offset}px)`;
-  } else {
-    lyricsListEl.style.transform = 'translateY(0)';
   }
 }
 
@@ -130,21 +246,43 @@ function handleStateUpdate(state) {
     renderedTrackId = trackId;
     currentLines = state.lines;
     lastLyricsLoaded = state.lyricsLoaded;
+    hasTranslationFlag = state.hasTranslation;
     offsetSeconds = 0;
     renderLines(state.lines, state.hasTranslation, state.lyricsLoaded);
     currentIndex = -1;
+    commentsAppliedForTrack = null;
   }
+
+  if (state.commentsLoaded && trackId && commentsAppliedForTrack !== trackId) {
+    commentsAppliedForTrack = trackId;
+    danmaku.setComments(trackId, state.comments ?? []);
+  }
+
+  if (!trackId) {
+    commentsAppliedForTrack = null;
+    danmaku.setComments(null, []);
+  }
+
+  danmaku.setPlaying(state.isPlaying);
 
   const position = state.position;
   const index = getCurrentIndex(currentLines, position);
   if (index !== currentIndex) {
     currentIndex = index;
-    updateHighlight(index);
+    updateHighlight(index, hasTranslationFlag);
   }
 
+  const syncLabel =
+    state.syncSource === 'ui'
+      ? 'UI'
+      : state.syncSource === 'media-remote'
+        ? '系统'
+        : '估算';
+  const playLabel = state.isPlaying ? '' : ' · 已暂停';
+  const danmakuLabel = danmaku.isEnabled() ? ' · 弹幕' : '';
   const mode = state.hasTranslation ? '中英对照' : '原文';
   statusTextEl.textContent = state.track
-    ? `${mode} · ${formatTime(position)}`
+    ? `${mode} · ${syncLabel} · ${formatTime(position)}${playLabel}${danmakuLabel}`
     : '等待网易云音乐播放';
 }
 
@@ -171,22 +309,50 @@ btnMode.addEventListener('click', () => {
   applyDisplayMode(next);
 });
 
+btnDanmaku.addEventListener('click', () => {
+  const next = !danmaku.isEnabled();
+  danmaku.setEnabled(next);
+  btnDanmaku.classList.toggle('active-danmaku', next);
+  btnDanmaku.title = next ? '评论弹幕：开（点击关闭）' : '评论弹幕：关（点击开启）';
+});
+
+btnDanmaku.classList.toggle('active-danmaku', danmaku.isEnabled());
+btnDanmaku.title = danmaku.isEnabled() ? '评论弹幕：开（点击关闭）' : '评论弹幕：关（点击开启）';
+
 applyDisplayMode(MODES.includes(displayMode) ? displayMode : 'standard');
+
+lyricsListEl.addEventListener('click', (event) => {
+  const lineEl = event.target.closest('.lyric-line');
+  if (!lineEl || displayMode === 'stealth') return;
+  const index = Number(lineEl.dataset.index);
+  if (!Number.isFinite(index)) return;
+  syncToLine(index);
+});
 
 document.getElementById('offset-minus').addEventListener('click', () => {
   offsetSeconds -= 0.5;
   window.lyricsAPI.setOffset(offsetSeconds);
-  statusTextEl.textContent = `偏移 ${offsetSeconds >= 0 ? '+' : ''}${offsetSeconds.toFixed(1)}s`;
+  statusTextEl.textContent = `偏移 ${formatOffset(offsetSeconds)}`;
 });
 
 document.getElementById('offset-plus').addEventListener('click', () => {
   offsetSeconds += 0.5;
   window.lyricsAPI.setOffset(offsetSeconds);
-  statusTextEl.textContent = `偏移 ${offsetSeconds >= 0 ? '+' : ''}${offsetSeconds.toFixed(1)}s`;
+  statusTextEl.textContent = `偏移 ${formatOffset(offsetSeconds)}`;
+});
+
+document.getElementById('offset-reset').addEventListener('click', () => {
+  offsetSeconds = 0;
+  window.lyricsAPI.setOffset(0);
+  statusTextEl.textContent = '偏移已重置';
 });
 
 window.lyricsAPI.onUpdate(handleStateUpdate);
 window.lyricsAPI.onError((message) => {
+  statusTextEl.textContent = message;
+});
+
+window.lyricsAPI.onHint((message) => {
   statusTextEl.textContent = message;
 });
 

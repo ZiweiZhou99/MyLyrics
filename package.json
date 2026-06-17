@@ -3,22 +3,128 @@
   "version": "1.0.0",
   "description": "网易云音乐实时歌词桌面工具",
   "main": "dist/electron/main.js",
+  "author": "ZiweiZhou99",
+  "license": "MIT",
   "scripts": {
     "build": "tsc",
     "start": "npm run build && electron .",
     "dev": "tsc --watch & electron .",
-    "shortcut": "bash scripts/install-shortcut.sh"
+    "shortcut": "bash scripts/install-shortcut.sh",
+    "pack": "npm run build && electron-builder --mac",
+    "pack:dmg": "npm run build && electron-builder --mac dmg",
+    "pack:win": "npm run build && electron-builder --win",
+    "pack:all": "npm run build && electron-builder --mac --win"
   },
-  "author": "",
-  "license": "MIT",
+  "build": {
+    "appId": "com.local.ncm-lyrics",
+    "productName": "NCM Lyrics",
+    "copyright": "Copyright © 2026",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "scripts",
+        "to": "scripts",
+        "filter": [
+          "**/*.jxa",
+          "**/*.ps1"
+        ]
+      },
+      {
+        "from": "node_modules/sql.js/dist",
+        "to": "sql.js/dist",
+        "filter": [
+          "*.wasm"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "${productName} ${version}",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NCM Lyrics",
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "language": "2052"
+    }
+  },
   "devDependencies": {
     "@types/chokidar": "^1.7.5",
     "@types/node": "^22.10.0",
+    "@types/sql.js": "^1.4.11",
     "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
     "typescript": "^5.7.2"
   },
   "dependencies": {
     "bplist-parser": "^0.3.2",
-    "chokidar": "^4.0.1"
+    "chokidar": "^4.0.1",
+    "sql.js": "^1.12.0"
   }
 }

@@ -1,0 +1,21 @@
+function readPlayStateFromMenu(proc) {
+  var menuNames = ['控制', 'Controls'];
+  for (var i = 0; i < menuNames.length; i++) {
+    try {
+      var menu = proc.menuBars()[0].menuBarItems.byName(menuNames[i]).menus()[0];
+      var items = menu.menuItems().map(function (mi) {
+        return String(mi.name());
+      });
+      if (items.indexOf('暂停') >= 0 || items.indexOf('Pause') >= 0) return 'playing';
+      if (items.indexOf('播放') >= 0 || items.indexOf('Play') >= 0) return 'paused';
+    } catch (e) {}
+  }
+  return 'unknown';
+}
+
+function run() {
+  var se = Application('System Events');
+  var proc = se.processes.byName('NeteaseMusic');
+  if (!proc.exists()) return 'missing';
+  return readPlayStateFromMenu(proc);
+}

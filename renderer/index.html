@@ -14,6 +14,7 @@
         <span class="app-name">NCM Lyrics</span>
       </div>
       <div class="titlebar-actions">
+        <button class="icon-btn danmaku-btn active-danmaku" id="btn-danmaku" title="评论弹幕（点击开关）">弹</button>
         <button class="icon-btn mode-btn" id="btn-mode" title="展示模式：标准（点击切换）">标</button>
         <button class="icon-btn" id="btn-refresh" title="刷新">↻</button>
         <button class="icon-btn" id="btn-minimize" title="最小化">−</button>
@@ -33,6 +34,17 @@
     </section>
 
     <section class="lyrics-panel">
+      <div class="danmaku-layer" id="danmaku-layer" aria-hidden="true"></div>
+      <div class="stealth-lyric" id="stealth-lyric" hidden>
+        <div class="stealth-buffer" id="stealth-buffer-a">
+          <p class="stealth-line-text stealth-original"></p>
+          <p class="stealth-line-text stealth-line-sub stealth-translation" hidden></p>
+        </div>
+        <div class="stealth-buffer" id="stealth-buffer-b" hidden>
+          <p class="stealth-line-text stealth-original"></p>
+          <p class="stealth-line-text stealth-line-sub stealth-translation" hidden></p>
+        </div>
+      </div>
       <div class="lyrics-scroll" id="lyrics-scroll">
         <div class="lyrics-list" id="lyrics-list">
           <p class="placeholder">歌词将在这里显示</p>
@@ -43,12 +55,14 @@
     <footer class="status-bar">
       <span id="status-text">就绪</span>
       <div class="offset-controls">
-        <button id="offset-minus" title="歌词提前 0.5s">−0.5s</button>
-        <button id="offset-plus" title="歌词延后 0.5s">+0.5s</button>
+        <button id="offset-minus" title="微调：歌词提前 0.5s">−0.5s</button>
+        <button id="offset-plus" title="微调：歌词延后 0.5s">+0.5s</button>
+        <button id="offset-reset" title="重置偏移">重置</button>
       </div>
     </footer>
   </div>
 
+  <script src="danmaku.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
